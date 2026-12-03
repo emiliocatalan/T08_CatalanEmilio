@@ -1,0 +1,7 @@
+comprobacion,resultado
+Vigas compartidas antes,8.0
+Vigas compartidas despues,0.0
+Registros train,45.0
+Registros test,15.0
+Registros utilizados por el escalador,45.0
+RMSE Euler-Bernoulli [mm],0.023986577712382665

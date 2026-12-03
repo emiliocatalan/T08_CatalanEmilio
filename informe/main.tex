@@ -1,0 +1,147 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath,booktabs,graphicx,siunitx,url}
+\usepackage{tabularx}
+
+\title{Test 8: Diagnóstico de fuga de información}
+\author{Emilio Catalán Contreras}
+\date{3 de diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\section{Problema y objetivo}
+
+Se analizó un conjunto de datos compuesto por 60 registros,
+correspondientes a 12 vigas con cinco casos de carga cada una.
+El objetivo fue identificar y corregir los riesgos de fuga de
+información presentes en el procedimiento original, considerando
+la independencia entre estructuras y el escalamiento de las
+variables.
+
+Los datos son de origen sintético analítico con cortante y no
+corresponden a simulaciones realizadas en MAPDL.
+
+\section{Diagnóstico y correcciones}
+
+El procedimiento original realiza el escalamiento antes de
+dividir los datos y utiliza una separación por filas.
+Estas decisiones pueden generar una evaluación demasiado
+optimista al incorporar información del conjunto de prueba.
+
+Siguiendo los criterios estudiados en clases
+\cite{u4l1,u4l2}, se realizaron las correcciones
+presentadas en la Tabla \ref{tab:riesgos}.
+
+\begin{table}[htbp]
+\centering
+\caption{Diagnóstico, correcciones y pruebas realizadas.}
+\label{tab:riesgos}
+\begin{tabularx}{\textwidth}{XXX}
+\toprule
+\textbf{Riesgo y efecto} &
+\textbf{Corrección} &
+\textbf{Prueba y resultado} \\
+\midrule
+
+División por filas: una misma viga aparece en entrenamiento
+y prueba, afectando la evaluación de generalización. &
+Separación por \texttt{beam\_id} mediante
+\texttt{GroupShuffleSplit}. &
+Las vigas compartidas disminuyeron de 8 a 0. \\
+
+\addlinespace
+
+Escalamiento previo a la división: incorpora información
+de prueba durante el preprocesamiento. &
+Ajustar el escalador solo con entrenamiento y transformar
+posteriormente test. &
+Se comprobó el ajuste con 45 registros y la coincidencia
+de las medias de entrenamiento. \\
+
+\addlinespace
+
+Ausencia de control de grupos: permite que el solapamiento
+pase inadvertido. &
+Incorporar una prueba automática mediante \texttt{assert}. &
+Prueba de ausencia de grupos compartidos aprobada. \\
+
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Procedimiento y verificación}
+
+Se mantuvo una semilla aleatoria de 7 y una fracción de
+prueba solicitada de 0.2. La separación por grupos produjo
+45 registros de entrenamiento y 15 de prueba, correspondientes
+a nueve y tres vigas, respectivamente.
+
+Las vigas de prueba fueron V002, V007 y V010.
+La intersección de los identificadores de ambos conjuntos
+resultó vacía.
+
+Una partición adicional de validación permitiría seleccionar
+hiperparámetros sin utilizar test, reservando este último
+para la evaluación final. También debería realizarse por
+\texttt{beam\_id}, sin compartir estructuras entre conjuntos.
+
+\section{Referencia física}
+
+Se utilizó como referencia la expresión de Euler-Bernoulli
+para una viga en voladizo sometida a una carga puntual
+en su extremo libre \cite{u4l1}:
+
+\[
+\delta_{EB}=\frac{PL^3}{3EI},
+\qquad
+I=\frac{bh^3}{12}.
+\]
+
+Donde $P$ se expresa en N, $L$, $b$ y $h$ en m,
+$E$ en Pa e $I$ en $\mathrm{m^4}$.
+El desplazamiento obtenido en metros se convirtió a
+milímetros para realizar la comparación.
+
+Se consideró elasticidad lineal, pequeños desplazamientos,
+sección rectangular constante y ausencia de deformación
+por cortante en la referencia analítica.
+
+\section{Resultados y conclusión}
+
+La referencia analítica presentó un RMSE de 0.023987 mm
+en los 15 casos de prueba. Los desplazamientos calculados
+fueron inferiores a los del conjunto original, lo que
+resulta coherente con la exclusión del efecto del cortante
+en Euler-Bernoulli.
+
+La separación por grupos eliminó el solapamiento de vigas
+y permitió corregir el orden del preprocesamiento.
+Esto mejora las condiciones para evaluar la generalización,
+pero no demuestra el rendimiento de un modelo predictivo
+ni constituye una validación experimental.
+
+El script corregido se ejecutó de manera independiente
+en Google Colab, obteniendo las pruebas automáticas
+aprobadas. Los resultados se conservaron en los archivos
+\texttt{comparacion\_EB.csv} y
+\texttt{control\_resultados.csv}.
+
+Se utilizó Python 3.13.18, NumPy 2.4.6,
+Pandas 2.2.3 y Scikit-learn 1.6.1.
+
+\section*{Declaración de uso de IA}
+
+Se utilizó ChatGPT (OpenAI) como apoyo para interpretar
+la consigna, implementar las correcciones del código
+y redactar la documentación. Las sugerencias fueron
+contrastadas con el material de clases y comprobadas
+mediante la ejecución del script y las pruebas automáticas
+en Google Colab.
+
+\bibliographystyle{unsrt}
+\bibliography{informe/referencias}
+
+\end{document}
